@@ -1,0 +1,1636 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>宫斗模拟器v1.7商城版</title>
+    <style>
+        :root {
+            --bg-color: #f3e5d0;
+            --panel-bg: #fffbf0;
+            --main-red: #8E354A;
+            --dark-ink: #2c2c2c;
+            --gold: #bfa36f;
+            --border-style: 4px double var(--main-red);
+        }
+
+        @font-face {
+            font-family: 'AncientFont';
+            src: local("KaiTi"), local("STKaiti"), local("SimSun"), serif;
+        }
+
+        body {
+            font-family: 'AncientFont', "Times New Roman", serif;
+            background-color: var(--bg-color);
+            background-image: radial-gradient(#dcd0bb 1px, transparent 1px);
+            background-size: 20px 20px;
+            color: var(--dark-ink);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+            user-select: none;
+        }
+
+        .container {
+            max-width: 1000px;
+            background: var(--panel-bg);
+            border: var(--border-style);
+            box-shadow: 0 0 20px rgba(0,0,0,0.3);
+            position: relative;
+            padding: 25px;
+            display: flex;
+            flex-direction: column;
+            box-sizing: border-box;
+        }
+
+        h1 {
+            text-align: center;
+            color: var(--main-red);
+            font-size: 36px;
+            margin: 0 0 20px 0;
+            border-bottom: 2px solid var(--gold);
+            padding-bottom: 10px;
+            letter-spacing: 5px;
+        }
+
+        .game-layout {
+            display: none;
+            grid-template-columns: 280px 1fr;
+            gap: 25px;
+            height: 680px; 
+        }
+
+       .main-panel {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        .sidebar {
+            background: rgba(142, 53, 74, 0.05);
+            border: 1px solid var(--gold);
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .attr-box p {
+            margin: 8px 0;
+            font-size: 16px;
+            border-bottom: 1px dashed #ccc;
+            padding-bottom: 2px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .avatar-selection {
+              display: flex;
+              justify-content: center;
+              gap: 10px;
+              margin: 15px 0;
+              flex-wrap: wrap;
+        }
+
+        .avatar-option {
+               width: 140px;          
+               height: 190px;         
+               border-radius: 8px;   
+               border: 3px solid var(--gold); 
+               object-fit: cover;     
+               cursor: pointer;      
+               transition: transform 0.2s;
+        }
+
+        .avatar-option:hover { transform: scale(1.05); }
+
+        .avatar-option.selected {
+              border: 4px solid var(--main-red);
+              box-shadow: 0 0 10px var(--gold);
+        }
+
+        .sidebar-avatar {
+             width: 180px;          
+             height: 240px;         
+             border-radius: 10px;   
+             border: 3px solid var(--gold);
+             display: block;
+             margin: 0 auto 20px auto; 
+             object-fit: cover;
+             background: #fff;
+        }
+
+        .promotion-box {
+            background: #fff;
+            border: 2px solid var(--gold);
+            padding: 10px;
+            border-radius: 4px;
+            margin-top: 5px;
+        }
+        .promotion-title {
+            text-align: center;
+            color: var(--main-red);
+            font-weight: bold;
+            border-bottom: 1px solid #eee;
+            margin-bottom: 8px;
+            font-size: 16px;
+        }
+        .req-item {
+            font-size: 14px;
+            display: flex;
+            justify-content: space-between;
+            margin: 4px 0;
+        }
+        .req-met { color: green; }
+        .req-unmet { color: #c0392b; }
+        .cooldown-text { color: red; font-weight: bold; font-size: 14px; text-align: center; margin-top: 5px; }
+
+        .important-val { font-weight: bold; color: var(--main-red); }
+        .status-pregnant { color: #d35400; font-weight: bold; animation: pulse 2s infinite; }
+        .status-infertile { color: #7f8c8d; font-weight: bold; text-decoration: line-through; }
+
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.6; } 100% { opacity: 1; } }
+
+        .log-area {
+            flex: 1;
+            height: auto;
+            min-height: 0;
+            overflow-y: auto;
+            border: 1px solid #ccc;
+            background: #fff;
+            padding: 15px;
+            font-size: 16px;
+            line-height: 1.8;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+            scroll-behavior: smooth;
+            scrollbar-width: thin;
+            scrollbar-color: var(--gold) var(--panel-bg);
+        }
+
+        .log-entry { margin-bottom: 6px; }
+        .log-turn { 
+            color: var(--main-red); 
+            font-weight: bold; 
+            text-align: center; 
+            margin: 15px 0; 
+            border-top: 1px solid var(--gold); 
+            border-bottom: 1px solid var(--gold); 
+            padding: 5px;
+        }
+        .log-danger { color: #c0392b; }
+        .log-success { color: #27ae60; }
+        .log-event { color: #8e44ad; font-weight: bold; }
+        .log-money { color: #d4ac0d; font-weight: bold; }
+        .log-shop { color: #2980b9; font-weight: bold; }
+
+        .action-area {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+
+        button {
+            background: var(--main-red);
+            color: #fff;
+            border: 2px solid #632432;
+            padding: 10px;
+            font-family: 'AncientFont';
+            font-size: 18px;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+        }
+
+        button:hover {
+            background: #a64d61;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+
+        button:active { transform: translateY(0); }
+        button:disabled { background: #999; border-color: #777; cursor: not-allowed; }
+
+        .btn-danger { background: #c0392b; border-color: #922b21; }
+        .btn-money { background: #d4ac0d; border-color: #9a7d0a; color: #333; }
+        .btn-random { background: #2980b9; border-color: #1a5276; margin-top: 10px; width: 100%;}
+        .btn-shop { background: #8e44ad; border-color: #6c3483; }
+        
+        .btn-banquet-perform { background: #8e44ad; border-color: #6c3483; }
+        .btn-banquet-sit { background: #7f8c8d; border-color: #626567; }
+
+        .scheme-btn, .shop-btn {
+            width: 100%; margin-bottom: 5px; text-align: left;
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 10px;
+            border: 2px solid rgba(0,0,0,0.2);
+            cursor: pointer;
+            font-family: 'AncientFont';
+            font-size: 16px;
+            color: white;
+        }
+        .shop-btn { background: #2980b9; transition: transform 0.1s;}
+        .shop-btn:hover { transform: scale(1.02); }
+        
+        .scheme-cost { font-size: 12px; color: #FFD700; background: rgba(0,0,0,0.3); padding: 2px 5px; border-radius: 4px;}
+
+        #start-screen { text-align: center; padding: 20px; }
+        
+        .point-allocator {
+            display: block;
+            width: 90%;
+            margin: 20px auto;
+            text-align: left;
+            background: rgba(255,255,255,0.6);
+            padding: 20px;
+            border: 1px solid var(--gold);
+            box-sizing: border-box;
+        }
+
+        .input-row { margin: 15px 0; display: flex; align-items: center; justify-content: center; }
+        .input-row label { width: 80px; font-weight: bold; text-align: right; margin-right: 10px;}
+        .input-row span { margin-left: 10px; font-size: 14px; color: #666; width: 150px;}
+        .stat-input {
+            width: 80px;
+            text-align: center;
+            font-size: 18px;
+            padding: 5px;
+            border: 1px solid var(--gold);
+            font-family: inherit;
+            font-weight: bold;
+            background: #fff;
+        }
+
+        /* 通用弹窗样式 */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.6);
+            z-index: 999;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .modal {
+            background: var(--panel-bg);
+            border: 4px double var(--main-red);
+            padding: 20px;
+            width: 500px;
+            max-height: 80vh;
+            overflow-y: auto;
+            position: relative;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            text-align: center;
+        }
+
+        .modal h2 { color: var(--main-red); text-align: center; border-bottom: 1px solid #ccc; padding-bottom: 10px;}
+        
+        .npc-list-item {
+            padding: 10px;
+            border-bottom: 1px dashed #ccc;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            text-align: left;
+        }
+
+        .close-btn { margin-top: 15px; width: 100%; background: #555; border-color: #333; }
+        
+        .banquet-modal-content { text-align: center; }
+        .banquet-options { display: flex; gap: 10px; justify-content: center; margin-top: 20px; }
+        .banquet-options button { flex: 1; }
+
+        .story-content {
+            font-size: 18px;
+            line-height: 1.6;
+            margin: 20px 0;
+            color: #333;
+        }
+        .story-btn-group {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+
+        .scene-overlay {
+              display: none; 
+              position: fixed;
+              top: 0; left: 0;
+              width: 100%; height: 100%;
+              background-color: rgba(0, 0, 0, 0.7); 
+              z-index: 2000;
+              justify-content: center; 
+              align-items: center;
+        }
+
+        .scene-stage-box {
+            width: 900px;   
+            height: 600px;  
+            /* 奶奶，这里改成了网络图片：养心殿 */
+            background-image: url('https://gz-vchar-pub.nosdn.127.net/1a9bcd32-878e-4fb6-b7ae-8dadaead927e.png'); 
+            background-size: cover; 
+            background-position: center;
+            border: 5px double #bfa36f; 
+            box-shadow: 0 0 30px rgba(0,0,0,0.8); 
+            position: relative; 
+            border-radius: 10px;
+        }
+
+        .emperor-stand {
+               height: 95%; 
+               position: absolute; 
+               left: 50%;       
+               transform: translateX(-50%); 	
+               bottom: 0;         
+               object-fit: contain;
+               filter: drop-shadow(0 0 10px rgba(0,0,0,0.5));
+               z-index: 1; 		
+        }
+
+      .dialogue-box {
+           width: 90%;          
+           height: 180px;       
+           background: rgba(0, 0, 0, 0.85); 
+           color: #fff;
+           border: 2px solid #bfa36f; 
+           padding: 20px;
+           border-radius: 10px;
+           position: relative; 	 
+           z-index: 100;        
+           position: absolute;
+           bottom: 20px;        
+           left: 5%;            
+           box-sizing: border-box;
+           font-size: 18px;
+           text-align: left;
+           box-shadow: 0 0 20px #000;
+           display: flex;
+           flex-direction: column;
+           justify-content: space-between;
+        }
+        
+        @media (max-width: 768px) {
+            .game-layout {
+                display: flex;
+                flex-direction: column;
+                height: auto;
+            }
+            .sidebar {
+                width: 100%;
+                flex-direction: row;
+                flex-wrap: wrap;
+                align-items: center;
+                justify-content: space-between;
+            }
+            .sidebar > div { width: 100%; }
+            .log-area { height: 250px; }
+            .action-area {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .scene-stage-box { width: 95%; height: 400px; }
+            .modal { width: 90%; }
+        }
+        
+        .log-area::-webkit-scrollbar { width: 8px; }
+        .log-area::-webkit-scrollbar-track { background: var(--panel-bg); border-radius: 4px; }
+        .log-area::-webkit-scrollbar-thumb { background: var(--gold); border-radius: 4px; border: 1px solid #9a7d0a; }
+        .log-area::-webkit-scrollbar-thumb:hover { background: #9a7d0a; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>宫斗模拟器v1.7商城版</h1>
+
+    <!-- 1. 开局属性分配 -->
+    <div id="start-screen">
+        <p style="font-size: 20px;">一入宫门深似海，从此萧郎是路人。</p>
+        <p>剩余点数：<span id="points-left" style="font-size: 24px; color: var(--main-red); font-weight: bold;">100</span> / 100</p>
+
+        <div class="point-allocator">
+
+        <p style="text-align: center; font-weight: bold; color: var(--main-red);">请选择小主容貌</p>
+        
+        <!-- 奶奶，这里把所有头像图片都换成了您给的网址 -->
+        <div class="avatar-selection" id="avatar-container">
+              <img src="https://gz-vchar-pub.nosdn.127.net/8656001f-e2c6-43f1-9697-50a64c640172.jpg" class="avatar-option selected" onclick="selectAvatar(this)" alt="异域风情">
+              <img src="https://gz-vchar-pub.nosdn.127.net/874d3509-7ca4-498c-905f-3a88069334d4.jpg" class="avatar-option" onclick="selectAvatar(this)" alt="大家闺秀">
+              <img src="https://gz-vchar-pub.nosdn.127.net/6b2c0747-8d7c-4955-a56e-de36bce5e0c7.jpg" class="avatar-option" onclick="selectAvatar(this)" alt="小家碧玉">
+              <img src="https://gz-vchar-pub.nosdn.127.net/9ede339a-0eec-4207-8640-141cb3257489.jpg" class="avatar-option" onclick="selectAvatar(this)" alt="绝世医仙">
+              <img src="https://gz-vchar-pub.nosdn.127.net/cb2441ea-8d88-47fa-a42a-7566867bc52c.jpg" class="avatar-option" onclick="selectAvatar(this)" alt="清冷初雪">
+        </div>
+        <hr style="border: 0; border-top: 1px dashed var(--gold); margin: 10px 0;">
+
+            <div class="input-row">
+                <label>玩家姓名</label>
+                <input type="text" id="player-name-input" class="stat-input" style="width: 150px;" placeholder="默认为魏璎珞" maxlength="6">
+            </div>
+            
+            <div class="input-row">
+                <label>后宫孕率</label>
+                <select id="setting-preg-rate" class="stat-input" style="width: 162px;">
+                    <option value="0.4">高孕率 (40%)</option>
+                    <option value="0.2" selected>中孕率 (20%)</option>
+                    <option value="0.1">低孕率 (10%)</option>
+                </select>
+                <span>侍寝后受孕几率</span>
+            </div>
+
+            <div class="input-row">
+                <label>宫斗烈度</label>
+                <select id="setting-scheme-rate" class="stat-input" style="width: 162px;">
+                    <option value="0.05">风平浪静 (低)</option>
+                    <option value="0.15" selected>暗流涌动 (中)</option>
+                    <option value="0.30">步步惊心 (高)</option>
+                </select>
+                <span>决定妃嫔搞事的频率</span>
+            </div>
+
+            <hr style="border: 0; border-top: 1px dashed var(--gold);">
+
+            <div class="input-row">
+                <label>容貌</label>
+                <input type="number" id="init-looks" class="stat-input" value="0" min="0" max="100" oninput="recalcPoints()">
+                <span>决定侍寝获宠值</span>
+            </div>
+            <div class="input-row">
+                <label>心计</label>
+                <input type="number" id="init-mind" class="stat-input" value="0" min="0" max="100" oninput="recalcPoints()">
+                <span>防御暗害，发现线索</span>
+            </div>
+            <div class="input-row">
+                <label>气运</label>
+                <input type="number" id="init-luck" class="stat-input" value="0" min="0" max="100" oninput="recalcPoints()">
+                <span>化险为夷，影响随机</span>
+            </div>
+            <div class="input-row">
+                <label>才艺</label>
+                <input type="number" id="init-art" class="stat-input" value="0" min="0" max="100" oninput="recalcPoints()">
+                <span>赚钱能力，宴会表现</span>
+            </div>
+            
+            <button class="btn-random" onclick="randomDistribute()">🎲 随机分配点数</button>
+        </div>
+        <br>
+        <button id="btn-enter" onclick="enterPalace()" style="padding: 12px 40px; font-size: 22px;">入宫选秀</button>
+    </div>
+
+    <!-- 2. 游戏主界面 -->
+    <div id="game-screen" class="game-layout">
+        <div class="sidebar">
+            <div>
+                <img id="my-avatar-img" src="" class="sidebar-avatar" alt="我的立绘">
+                <h3 style="text-align: center; border-bottom: 2px solid var(--gold); margin-bottom: 10px;"><span id="display-name">我</span>的信息</h3>
+                <div class="attr-box">
+                    <p>位份：<span id="p-rank" class="important-val">答应</span></p>
+                    <p>状态：<span id="p-status">正常</span></p>
+                    <p>银两：<span id="p-money" style="color: #d4ac0d;">50</span> 两</p>
+                    <p>圣宠：<span id="p-favor">0</span></p>
+                    <p>健康：<span id="p-health">100</span></p>
+                </div>
+                
+                <div id="promotion-box" class="promotion-box">
+                    <div class="promotion-title">晋升目标</div>
+                    <div id="promo-next-rank" style="text-align:center; font-size:14px; margin-bottom:5px;">下一级：常在</div>
+                    <div id="promo-reqs"></div>
+                </div>
+
+                <div class="attr-box" style="margin-top: 15px;">
+                    <p>容貌：<span id="p-looks"></span></p>
+                    <p>心计：<span id="p-mind"></span></p>
+                    <p>气运：<span id="p-luck"></span></p>
+                    <p>才艺：<span id="p-art"></span></p>
+                    <p>子嗣：<span id="p-child">0</span></p>
+                </div>
+            </div>
+            
+            <div style="text-align: center; margin-top: auto;">
+                <p id="date-display" style="font-size: 18px; font-weight: bold; color: var(--main-red);">第1年 1月</p>
+                <button onclick="showNpcList()" style="width: 100%; background-color: var(--gold); border-color: #9a7d0a; color: #000; margin-bottom: 5px;">查看妃嫔录</button>
+            </div>
+        </div>
+
+        <div class="main-panel">
+            <div id="log-box" class="log-area"></div>
+            
+            <div class="action-area">
+                <button onclick="doAction('beauty')">美容养颜<br><span style="font-size:12px">容貌↑ 银两-2</span></button>
+                <button onclick="doAction('study')">研读兵书<br><span style="font-size:12px">心计↑ 健康↓</span></button>
+                <button onclick="doAction('pray')">烧香拜佛<br><span style="font-size:12px">气运↑ 银两-5</span></button>
+                <button onclick="doAction('practice')">练习才艺<br><span style="font-size:12px">才艺↑ 健康↓</span></button>
+                
+                <button onclick="doAction('flatter')">邀宠献媚<br><span style="font-size:12px">圣宠↑??</span></button>
+                <button class="btn-money" onclick="doAction('work')">变卖绣品<br><span style="font-size:12px">银两↑↑</span></button>
+                <button onclick="doAction('rest')">寝宫休息<br><span style="font-size:12px">健康↑↑</span></button>
+                <button class="btn-danger" onclick="setupPlot()">陷害妃嫔<br><span style="font-size:12px">心计判定</span></button>
+                
+                <!-- 新增：商店按钮 -->
+                <button class="btn-shop" onclick="openShop()" style="grid-column: span 4;">御药房 (购买丹药)<br><span style="font-size:12px">立竿见影 | 不耗回合</span></button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 弹窗：妃嫔列表 -->
+<div id="npc-modal" class="modal-overlay">
+    <div class="modal">
+        <h2>后宫妃嫔录</h2>
+        <div id="npc-list-content"></div>
+        <button class="close-btn" onclick="closeModal('npc-modal')">关闭</button>
+    </div>
+</div>
+
+<!-- 弹窗：陷害选择 -->
+<div id="plot-modal" class="modal-overlay">
+    <div class="modal">
+        <h2 id="plot-title">选择陷害对象</h2>
+        <div id="plot-list-content"></div>
+        <button class="close-btn" onclick="closeModal('plot-modal')">取消</button>
+    </div>
+</div>
+
+<!-- 弹窗：商店 -->
+<div id="shop-modal" class="modal-overlay">
+    <div class="modal">
+        <h2 style="color: #2980b9;">御药房</h2>
+        <p style="text-align:center;">宫廷秘制灵药，童叟无欺。</p>
+        <div style="display:flex; flex-direction:column; gap:10px; margin-top:15px;">
+            <button class="shop-btn" onclick="buyItem('looks')">
+                <div><b>养颜丹</b> (容貌 +10)</div>
+                <div class="scheme-cost">-20两</div>
+            </button>
+            <button class="shop-btn" onclick="buyItem('mind')">
+                <div><b>妙算丹</b> (心计 +10)</div>
+                <div class="scheme-cost">-40两</div>
+            </button>
+            <button class="shop-btn" onclick="buyItem('health')">
+                <div><b>回春丹</b> (健康 +30)</div>
+                <div class="scheme-cost">-30两</div>
+            </button>
+        </div>
+        <button class="close-btn" onclick="closeModal('shop-modal')">离开</button>
+    </div>
+</div>
+
+<!-- 宴会弹窗 -->
+<div id="banquet-modal" class="modal-overlay">
+    <div class="modal">
+        <h2 style="color: #8e44ad;">年终宫廷盛宴</h2>
+        <div class="banquet-modal-content">
+            <div id="banquet-desc">
+                <p>岁末寒冬，宫中举办一年一度的盛大合宫宴。</p>
+                <p>丝竹声声，觥筹交错，正是展露才艺之时。</p>
+                <p style="margin-top:15px; background:#f9f9f9; padding:10px; border-radius:4px;">
+                    当前才艺：<span id="banquet-art-val" style="font-weight:bold; color:var(--main-red)"></span>
+                </p>
+            </div>
+            <div class="banquet-options" id="banquet-btn-area">
+                <!-- 按钮动态生成 -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 剧情弹窗 -->
+<div id="story-modal" class="modal-overlay">
+    <div class="modal" style="border-color: var(--gold); box-shadow: 0 0 50px rgba(0,0,0,0.8);">
+        <h2 id="story-title" style="color: #8E354A;">剧情标题</h2>
+        <div id="story-text" class="story-content">这里是剧情内容...</div>
+        <div id="story-actions" class="story-btn-group">
+            <!-- 按钮会用JS动态生成 -->
+        </div>
+    </div>
+</div>
+
+<!-- 皇上戏台子 -->
+<div id="emperor-scene" class="scene-overlay">
+    <div class="scene-stage-box">
+        <!-- 奶奶，这里皇上的图片也换成网址了 -->
+        <img src="https://gz-vchar-pub.nosdn.127.net/52842b49-e7a5-48f8-a235-0e4a5adf748a.jpg" class="emperor-stand" alt="皇上">
+        <div class="dialogue-box">
+            <div>
+                <h3 style="color: #bfa36f; margin: 0 0 5px 0;">皇上</h3>
+                <p id="emperor-text" style="margin:0;">（此处显示皇上的话...）</p>
+            </div>
+            <button onclick="closeScene()" style="align-self: flex-end; padding: 5px 20px; font-size:16px;">谢主隆恩</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const RANKS = ["官女子", "答应", "常在", "才人", "贵人", "嫔", "妃", "贵妃", "皇贵妃", "皇后"];
+    
+    const SALARY_MAP = {
+        "答应": 20, "常在": 40, "才人": 50, "贵人": 70,
+        "嫔": 80, "妃": 100, "贵妃": 150, "皇贵妃": 200,
+        "皇后": 300, "官女子": 10
+    };
+
+    const PROMOTION_RULES = {
+        "官女子": { reqFavor: 50, reqChild: 0 },
+        "答应": { reqFavor: 100, reqChild: 0 },
+        "常在": { reqFavor: 200, reqChild: 0 },
+        "才人": { reqFavor: 300, reqChild: 0 },
+        "贵人": { reqFavor: 450, reqChild: 1 },
+        "嫔":   { reqFavor: 650, reqChild: 1 },
+        "妃":   { reqFavor: 850, reqChild: 2 },
+        "贵妃": { reqFavor: 1200, reqChild: 2 },
+        "皇贵妃": { reqFavor: 2000, reqChild: 3 }
+    };
+
+    const SCHEMES = [
+        { name: "散布谣言", cost: 10, mindReq: 10, riskDesc: "低风险" },
+        { name: "毁人容颜", cost: 30, mindReq: 30, riskDesc: "中风险" },
+        { name: "害人流产", cost: 50, mindReq: 50, riskDesc: "高风险" },
+        { name: "伪造私通", cost: 80, mindReq: 70, riskDesc: "极高风险" },
+        { name: "毒杀他人", cost: 100, mindReq: 90, riskDesc: "九死一生" }
+    ];
+
+    const MONTHLY_COST = 10;
+    const MAX_POINTS = 100;
+
+    let player = {
+        name: "你",
+        rankIdx: 1, 
+        looks: 0, mind: 0, luck: 0, art: 0,
+        money: 50, favor: 0, health: 100,
+        children: 0,
+        miscarriageCount: 0, 
+        isInfertile: false,  
+        pregnantTime: 0,
+        idleMonths: 0,
+        monthsSinceLastServe: 0, // 新增：距离上次侍寝的月数（保底用）
+        promotionCooldown: 0, // 晋升冷却（月）
+        // 奶奶，这里的默认头像也改成网络地址了，这样不选的时候也是正常的
+        avatar: "https://gz-vchar-pub.nosdn.127.net/8656001f-e2c6-43f1-9697-50a64c640172.jpg" 
+    };
+
+    let settings = { pregnancyRate: 0.2 };
+    let npcs = [];
+    let date = { year: 1, month: 1 };
+    let pointsLeft = MAX_POINTS;
+    
+    let currentAttacker = null;
+
+    function recalcPoints() {
+        let l = parseInt(document.getElementById('init-looks').value) || 0;
+        let m = parseInt(document.getElementById('init-mind').value) || 0;
+        let k = parseInt(document.getElementById('init-luck').value) || 0;
+        let a = parseInt(document.getElementById('init-art').value) || 0;
+        let used = l + m + k + a;
+        pointsLeft = MAX_POINTS - used;
+        let pSpan = document.getElementById('points-left');
+        let btn = document.getElementById('btn-enter');
+        pSpan.innerText = pointsLeft;
+        if (pointsLeft < 0) {
+            pSpan.classList.add('error-text');
+            btn.disabled = true;
+            btn.innerText = "点数透支";
+        } else {
+            pSpan.classList.remove('error-text');
+            btn.disabled = false;
+            btn.innerText = "入宫选秀";
+        }
+    }
+
+    function randomDistribute() {
+        let total = MAX_POINTS;
+        let r1 = Math.floor(Math.random() * total);
+        let r2 = Math.floor(Math.random() * total);
+        let r3 = Math.floor(Math.random() * total);
+        let cuts = [0, r1, r2, r3, total].sort((a,b) => a-b);
+        document.getElementById('init-looks').value = cuts[1] - cuts[0];
+        document.getElementById('init-mind').value = cuts[2] - cuts[1];
+        document.getElementById('init-luck').value = cuts[3] - cuts[2];
+        document.getElementById('init-art').value = cuts[4] - cuts[3];
+        recalcPoints();
+    }
+
+    function selectAvatar(img) {
+        const allAvatars = document.querySelectorAll('.avatar-option');
+        allAvatars.forEach(function(item) {
+            item.classList.remove('selected');
+        });
+        img.classList.add('selected');
+        const src = img.getAttribute('src');
+        player.avatar = src;
+    }
+
+    function enterPalace() {
+        if (pointsLeft < 0) return;
+        if (pointsLeft > 0 && !confirm(`还有 ${pointsLeft} 点属性未分配，确定直接入宫吗？`)) return;
+
+        let nameInput = document.getElementById('player-name-input').value.trim();
+        player.name = nameInput ? nameInput : "魏璎珞";
+        document.getElementById('display-name').innerText = player.name;
+
+        settings.pregnancyRate = parseFloat(document.getElementById('setting-preg-rate').value);
+        settings.schemeRate = parseFloat(document.getElementById('setting-scheme-rate').value);
+        player.looks = parseInt(document.getElementById('init-looks').value) || 0;
+        player.mind = parseInt(document.getElementById('init-mind').value) || 0;
+        player.luck = parseInt(document.getElementById('init-luck').value) || 0;
+        player.art = parseInt(document.getElementById('init-art').value) || 0;
+
+        generateNPCs();
+        
+        document.getElementById('start-screen').style.display = 'none';
+        document.getElementById('game-screen').style.display = 'grid';
+        document.getElementById('my-avatar-img').src = player.avatar;
+
+        updateUI();
+        log(`你（${player.name}）入宫了，被封为【答应】。`, "log-event");
+        log(`提示：每年12月将举办合宫夜宴，届时可凭借【才艺】争宠。`, "log-event");
+        log(`====== 第 1 年 1 月 ======`, "log-turn");
+    }
+
+    function createNpc(rankIdx) {
+        const surnames = ["苏", "叶", "沈", "安", "林", "萧", "顾", "陆", "江", "秦", "洛", "云", "白", "夏", "楚", "颜", "慕", "柳", "温", "阮"];
+        const names = ["婉", "如", "清", "玉", "兰", "眉", "月", "锦", "雪", "容", "瑶", "梦", "浅", "汐", "灵", "薇"];
+        
+        let surname = surnames[Math.floor(Math.random()*surnames.length)];
+        let nameChar1 = names[Math.floor(Math.random()*names.length)];
+        let finalName = surname + nameChar1;
+        if (Math.random() > 0.5) finalName += names[Math.floor(Math.random()*names.length)];
+
+        // 高位嫔妃自带一点孩子和高好感，不然太假了
+        let initChild = 0;
+        let initFavor = Math.floor(Math.random() * 100);
+        
+        if (rankIdx >= 7) { // 贵妃以上
+            initChild = Math.floor(Math.random() * 3);
+            initFavor += 300;
+        } else if (rankIdx >= 5) { // 嫔位以上
+            initChild = Math.floor(Math.random() * 2);
+            initFavor += 150;
+        }
+
+        return {
+            id: Date.now() + Math.random(),
+            name: finalName,
+            rankIdx: rankIdx,
+            looks: 50 + Math.floor(Math.random() * 40), 
+            mind: 40 + Math.floor(Math.random() * 50), 
+            favor: initFavor,
+            pregnantTime: 0,
+            idleMonths: 0,
+            children: initChild,
+            miscarriageCount: 0,
+            isInfertile: false
+        };
+    }
+
+    function generateNPCs() {
+        npcs = [];
+        // 1. 生成皇后 (Rank 9)
+        npcs.push(createNpc(9));
+        // 2. 生成贵妃 (Rank 7)
+        npcs.push(createNpc(7));
+        // 3. 生成两位妃 (Rank 6)
+        npcs.push(createNpc(6));
+        npcs.push(createNpc(6));
+        // 4. 生成两位嫔 (Rank 5)
+        npcs.push(createNpc(5));
+        npcs.push(createNpc(5));
+        // 5. 生成几位低位嫔妃
+        for(let i=0; i<4; i++) {
+             npcs.push(createNpc(1 + Math.floor(Math.random() * 3))); // 答应/常在/才人
+        }
+    }
+
+    function triggerJuneDraft() {
+        // 每年6月进新人
+        let newCount = Math.floor(Math.random() * 3) + 1;
+        let newNamesList = [];
+        for (let i = 0; i < newCount; i++) {
+            let newNpc = createNpc(Math.random() > 0.7 ? 1 : 0); // 大概率官女子，小概率答应
+            newNpc.favor = 0; // 新人没宠
+            newNpc.children = 0;
+            npcs.push(newNpc);
+            newNamesList.push(newNpc.name);
+        }
+        let content = `夏日炎炎，御花园百花齐放。宫中举办了一年一度的选秀。<br>经礼部筛选，<b>${newNamesList.join("、")}</b> 等 ${newCount} 位新人被留了牌子，充入后宫。`;
+        log(`【选秀】${newNamesList.join("、")} 入宫了，后宫又热闹了些许。`, "log-event");
+        showStoryModal("六月选秀", content, "知道了", null);
+    }
+
+    function closeScene() {
+           document.getElementById('emperor-scene').style.display = 'none';
+           endTurn(); 
+    }
+
+    let storyQueue = []; 
+
+    function showStoryModal(title, text, btn1Text, btn1Func, btn2Text, btn2Func) {
+        storyQueue.push({
+            title: title,
+            text: text,
+            btn1Text: btn1Text,
+            btn1Func: btn1Func,
+            btn2Text: btn2Text,
+            btn2Func: btn2Func
+        });
+        checkNextStory();
+    }
+
+    function checkNextStory() {
+        if (document.getElementById('story-modal').style.display === 'flex') return;
+        if (storyQueue.length === 0) return;
+
+        let item = storyQueue.shift(); 
+        document.getElementById('story-title').innerText = item.title;
+        document.getElementById('story-text').innerHTML = item.text;
+        
+        const btnGroup = document.getElementById('story-actions');
+        btnGroup.innerHTML = ""; 
+
+        if(item.btn1Text) {
+            let b1 = document.createElement("button");
+            b1.innerText = item.btn1Text;
+            b1.onclick = function() {
+                document.getElementById('story-modal').style.display = 'none';
+                if(item.btn1Func) item.btn1Func();
+                setTimeout(checkNextStory, 200); 
+            };
+            btnGroup.appendChild(b1);
+        }
+
+        if(item.btn2Text) {
+            let b2 = document.createElement("button");
+            b2.innerText = item.btn2Text;
+            b2.className = "btn-banquet-sit";
+            b2.onclick = function() {
+                document.getElementById('story-modal').style.display = 'none';
+                if(item.btn2Func) item.btn2Func();
+                setTimeout(checkNextStory, 200);
+            };
+            btnGroup.appendChild(b2);
+        }
+
+        openModal('story-modal');
+    }
+
+   function doAction(type) {
+        let msg = "";
+        let success = true;
+        let val = 0; 
+
+        switch(type) {
+            case 'beauty':
+                if (player.money < 2) { log("银两不足 (需要 2 两)。", "log-danger"); return; }
+                player.money -= 2;
+                val = r(1, 3); 
+                changeStat('looks', val);
+                msg = `你使用了西域进贡的珍珠粉敷面。<span style="color:green">(容貌 +${val}, 银两 -2)</span>`;
+                break;
+
+            case 'study':
+                val = r(1, 3);
+                changeStat('mind', val);
+                player.health -= 5;
+                msg = `你彻夜研读后宫争斗的旧案卷宗。<span style="color:blue">(心计 +${val}, 健康 -5)</span>`;
+                break;
+
+            case 'pray':
+                if (player.money < 5) { log("银两不足 (需要 5 两)。", "log-danger"); return; }
+                player.money -= 5;
+                val = r(2, 4);
+                changeStat('luck', val);
+                msg = `你前往宝华殿烧香祈福。<span style="color:orange">(气运 +${val}, 银两 -5)</span>`;
+                break;
+
+            case 'practice':
+                val = r(2, 4);
+                changeStat('art', val);
+                player.health -= 5;
+                msg = `你苦练琴棋书画，指尖都磨出了茧。<span style="color:purple">(才艺 +${val}, 健康 -5)</span>`;
+                break;
+
+            case 'flatter':
+                let badChance = 0;
+                if (player.looks < 30) badChance = 0.8;      
+                else if (player.looks < 60) badChance = 0.6; 
+                else if (player.looks < 80) badChance = 0.4; 
+                else badChance = 0.2;                        
+
+                let talkText = "";
+                let isBadOutcome = Math.random() < badChance;
+
+                if (isBadOutcome) {
+                    val = r(1, 3);
+                    player.favor += val;
+                    player.health -= 5;
+                    success = false; 
+                    msg = `皇上虽忙，但也看在你主动的份上见了一面。<span style='color:grey'>(圣宠 +${val}, 健康 -5)</span>`;
+                    
+                    const sadWords = ["朕还有奏折要批，退下吧。", "今日有些乏了，改日再说。", "以后没事少往养心殿跑，成何体统！", "（皇上头也没抬，只是摆了摆手）"];
+                    talkText = sadWords[Math.floor(Math.random() * sadWords.length)];
+                } else {
+                    val = r(8, 12);
+                    player.favor += val;
+                    success = true;
+                    msg = `面圣成功，皇上看着你娇美的容颜，龙颜大悦。<span style="color:red">(圣宠 +${val})</span>`;
+                    
+                    const happyWords = ["爱妃今日打扮得甚是得体，深得朕心。", "有些日子没见，爱妃又清减了，朕甚是挂念。", "这宫里唯有爱妃能解朕的忧愁。", "赏！今晚朕去你宫里用膳。"];
+                    talkText = happyWords[Math.floor(Math.random() * happyWords.length)];
+                }
+            
+                log(msg, success ? "log-entry" : "log-danger");
+                document.getElementById('emperor-text').innerText = talkText;
+                updateUI();
+                document.getElementById('emperor-scene').style.display = 'flex';
+                return;
+
+            case 'work':
+                val = Math.floor(player.art / 2) + r(5, 10);
+                player.money += val;
+                player.health -= 3;
+                msg = `你偷偷托太监把绣品带出宫卖，赚了些体己钱。<span style="color:#d4ac0d; font-weight:bold;">(银两 +${val}, 健康 -3)</span>`;
+                break;
+
+            case 'rest':
+                let oldHealth = player.health;
+                player.health = Math.min(100, player.health + 15);
+                let recovered = player.health - oldHealth;
+                msg = `你关起门来在宫中静养，身体恢复了些许。<span style="color:green">(健康 +${recovered})</span>`;
+                break;
+        }
+
+        log(msg, success ? "log-entry" : "log-danger");
+        updateUI(); 
+        endTurn();
+    }
+
+    // --- 新增：商店功能 ---
+    function openShop() {
+        openModal('shop-modal');
+    }
+
+    function buyItem(itemType) {
+        if (itemType === 'looks') {
+            if (player.money >= 20) {
+                player.money -= 20;
+                changeStat('looks', 10);
+                log("【御药房】购买养颜丹，容貌焕发！<span style='color:green'>容貌+10</span>", "log-shop");
+            } else {
+                log("购买失败：银两不足 (需20两)", "log-danger");
+            }
+        } else if (itemType === 'mind') {
+            if (player.money >= 40) {
+                player.money -= 40;
+                changeStat('mind', 10);
+                log("【御药房】购买妙算丹，思绪如泉涌！<span style='color:blue'>心计+10</span>", "log-shop");
+            } else {
+                log("购买失败：银两不足 (需40两)", "log-danger");
+            }
+        } else if (itemType === 'health') {
+            if (player.money >= 30) {
+                player.money -= 30;
+                changeStat('health', 30);
+                log("【御药房】购买回春丹，身体轻盈了！<span style='color:green'>健康+30</span>", "log-shop");
+            } else {
+                log("购买失败：银两不足 (需30两)", "log-danger");
+            }
+        }
+        updateUI(); // 立即刷新界面
+    }
+
+    function tryConceive(isPlayer = false, npcObj = null) {
+        if (isPlayer) {
+            player.idleMonths = 0;
+            player.monthsSinceLastServe = 0; // 侍寝了，保底重置
+        }
+        if (npcObj) npcObj.idleMonths = 0;
+
+        if (isPlayer && player.isInfertile) return;
+        if (npcObj && npcObj.isInfertile) return;
+
+        if (Math.random() < settings.pregnancyRate) {
+            if (isPlayer) {
+                player.pregnantTime = 1;
+                log("太医诊脉后大喜：<span style='color:red'>恭喜小主，是喜脉！</span>", "log-event");
+                showStoryModal("恭喜小主！", "太医跪地道贺：是喜脉啊！", "赏！", null);
+            } else if (npcObj) {
+                npcObj.pregnantTime = 1;
+                log(`传闻：${npcObj.name}${RANKS[npcObj.rankIdx]} 承宠后被诊断出有了身孕。`, "log-event");
+            }
+        }
+    }
+
+    function refuseEmperor() {
+        let lose = 20;
+        player.favor -= lose;
+        log(`【抗旨】你以身体抱恙为由拒绝了侍寝，皇上拂袖而去。(圣宠 -${lose})`, "log-danger");
+    }
+
+    function demotePlayer(levels) {
+        player.rankIdx = Math.max(0, player.rankIdx - levels);
+        player.promotionCooldown = 6; // 6个月冷却
+    }
+
+    function endTurn() {
+        if (player.promotionCooldown > 0) player.promotionCooldown--;
+
+        let keptNpcs = [];
+        let exiledNames = [];
+        npcs.forEach(npc => {
+            if (npc.favor < -50) exiledNames.push(npc.name);
+            else keptNpcs.push(npc);
+        });
+        npcs = keptNpcs;
+        if (exiledNames.length > 0) log(`【冷宫】${exiledNames.join("、")} 因获罪失宠，已被打入冷宫。`, "log-danger");
+
+        if (player.favor < -50) {
+            showStoryModal("打入冷宫", "圣宠耗尽，你被贬为庶人，打入冷宫！", "结束", () => { location.reload(); });
+            return;
+        }
+
+        let currentCost = 10 + (player.rankIdx * 5); 
+        player.money -= currentCost;
+        log(`【月度开销】身为${RANKS[player.rankIdx]}，本月开销 ${currentCost} 两。`, "log-entry");
+
+        // 玩家状态更新
+        player.idleMonths++; 
+        player.monthsSinceLastServe++; // 没侍寝，保底计数+1
+
+        if (player.pregnantTime > 0) {
+            player.pregnantTime++;
+            if (player.pregnantTime >= 10) {
+                let gender = Math.random() > 0.5 ? "皇子" : "公主";
+                log(`【生产】你平安诞下了一位【${gender}】！`, "log-success");
+                showStoryModal("凤体平安", `诞下<b>${gender}</b>！皇上大喜！`, "好", null);
+                player.children++;
+                player.favor += 80;
+                player.money += 200;
+                player.pregnantTime = 0;
+            }
+        } else {
+             if (player.idleMonths > 6) {
+                player.favor -= 3; 
+                log(`【门庭冷落】你已 ${player.idleMonths} 个月未获圣恩，皇上渐渐把你忘了。(圣宠 -3)`, "log-danger");
+             }
+        }
+        
+        npcs.forEach(npc => {
+            npc.idleMonths++;
+            if (npc.idleMonths > 6) npc.favor -= 3;
+            
+            if (npc.pregnantTime > 0) {
+                npc.pregnantTime++;
+                if (npc.pregnantTime >= 10) {
+                    npc.children++;
+                    npc.pregnantTime = 0;
+                    npc.rankIdx = Math.min(RANKS.length - 1, npc.rankIdx + 1); 
+                    log(`传闻：${npc.name} 诞下子嗣，晋封为 ${RANKS[npc.rankIdx]}！`, "log-success");
+                }
+            }
+        });
+
+        if (date.month % 3 === 0) {
+            let rankName = RANKS[player.rankIdx];
+            let salary = SALARY_MAP[rankName] || 20;
+            player.money += salary;
+            log(`【季度份例】内务府送来了${rankName}的银两 +${salary}`, "log-money");
+        }
+
+        if (player.money < 0) {
+            log(`银两不足，饮食被克扣 (健康-20, 容貌-5)`, "log-danger");
+            player.health -= 20;
+            player.looks -= 5;
+        }
+        if (player.health <= 0) {
+            alert("你因积劳成疾，香消玉殒。游戏结束。");
+            location.reload();
+            return;
+        }
+
+        // --- 核心修改：侍寝逻辑（含12月保底） ---
+        let candidates = [];
+        
+        // 如果玩家没怀孕，才有资格侍寝
+        if (player.pregnantTime === 0) {
+            // 检查保底：如果已经 >= 12个月没侍寝，强制只把玩家放入候选池（或者极大提高概率，这里直接强制选中）
+            if (player.monthsSinceLastServe >= 12) {
+                log("【时来运转】皇上感念旧情，今晚特意翻了你的牌子！(保底触发)", "log-success");
+                showStoryModal("久旱逢甘霖", "你已多日未见圣颜，今夜皇上终于想起了你。", "侍寝", () => tryConceive(true), "身体抱恙(拒绝)", () => refuseEmperor());
+                // 这里不需要走下面的随机逻辑了，直接处理完
+                finishTurnLogic(); 
+                return;
+            } else {
+                candidates.push({ type: 'player', obj: player });
+            }
+        }
+        
+        // 加入NPC候选
+        npcs.forEach(n => {
+            if (n.pregnantTime === 0) {
+                candidates.push({ type: 'npc', obj: n });
+            }
+        });
+
+        if (candidates.length > 0) {
+            let luckyIndex = Math.floor(Math.random() * candidates.length);
+            let luckyOne = candidates[luckyIndex];
+
+            if (luckyOne.type === 'player') {
+                log("敬事房传来消息：皇上今晚翻了你的牌子！", "log-success");
+                let gain = 5 + Math.floor(player.looks / 8) + r(1, 3);
+                player.favor += gain;
+                showStoryModal("翻牌侍寝", "敬事房公公来报：皇上翻了您的牌子！", "侍寝", () => tryConceive(true), "身体抱恙(拒绝)", () => refuseEmperor());
+            } else {
+                let npc = luckyOne.obj;
+                log(`【后宫动态】敬事房记录：昨夜是 <b>${npc.name}</b> ${RANKS[npc.rankIdx]} 侍寝。`, "log-entry");
+                tryConceive(false, npc);
+            }
+        } else {
+            log("【宫中寂寞】诺大的后宫，竟无一人可侍寝（全员怀孕或无人），皇上独宿养心殿。", "log-entry");
+        }
+
+        finishTurnLogic();
+    }
+
+    function finishTurnLogic() {
+        checkNpcPromotions();
+        handleSchemes();
+    }
+
+    function checkNpcPromotions() {
+        npcs.forEach(npc => {
+             let rankName = RANKS[npc.rankIdx];
+             if (PROMOTION_RULES[rankName]) {
+                 let reqFavor = PROMOTION_RULES[rankName].reqFavor;
+                 if (npc.favor > reqFavor + 50 && npc.rankIdx < 8) {
+                     if (Math.random() < 0.1) {
+                         npc.rankIdx++;
+                         log(`【册封】${npc.name} 获宠已久，晋封为 ${RANKS[npc.rankIdx]}。`, "log-event");
+                     }
+                 }
+             }
+        });
+    }
+
+    function handleSchemes() {
+        if (player.health <= 0 || player.favor < -50) return;
+
+        let hasPlayerBeenHit = false; 
+        let totalSchemes = 0;         
+
+        let shuffledNpcs = [...npcs].sort(() => Math.random() - 0.5);
+
+        for (let attacker of shuffledNpcs) {
+            
+            if (totalSchemes >= 2) break;
+
+            if (attacker.pregnantTime === 0 && Math.random() < settings.schemeRate) {
+                
+                let targetIsPlayer = Math.random() > 0.5;
+                let targetObj = null; 
+
+                if (targetIsPlayer) {
+                    if (hasPlayerBeenHit) {
+                        targetIsPlayer = false; 
+                    } else {
+                        let hatred = 0;
+                        if (player.favor > attacker.favor) hatred += 30;
+                        if (player.pregnantTime > 0) hatred += 50;
+                        if (Math.random() * 100 < hatred) {
+                            targetObj = player; 
+                        }
+                    }
+                }
+
+                if (!targetObj) {
+                    let targets = npcs.filter(n => n.id !== attacker.id);
+                    if (targets.length > 0) {
+                        targetObj = targets[Math.floor(Math.random() * targets.length)];
+                    }
+                }
+
+                if (!targetObj) continue;
+
+                let methodIdx = 0; 
+                
+                if (targetObj.pregnantTime > 0 && attacker.mind >= 50) {
+                    methodIdx = 2; 
+                } else {
+                    if (attacker.mind >= 90) methodIdx = 4;      
+                    else if (attacker.mind >= 70) methodIdx = 3; 
+                    else if (attacker.mind >= 50) methodIdx = 2; 
+                    else if (attacker.mind >= 30) methodIdx = 1; 
+                    else methodIdx = 0;                          
+                }
+
+                let schemeName = SCHEMES[methodIdx].name;
+                totalSchemes++; 
+
+                if (targetObj === player) {
+                    hasPlayerBeenHit = true;
+                    
+                    let attackPower = attacker.mind + r(0, 20);
+                    let defensePower = player.mind + (player.luck / 2); 
+                    
+                    log(`【暗箭难防】${attacker.name} 对你使用了【${schemeName}】！`, "log-danger");
+
+                    if (attackPower > defensePower) {
+                        let hurtMsg = "";
+                        if (methodIdx === 0) { 
+                            player.favor -= 20;
+                            hurtMsg = "流言四起，你的圣宠 -20";
+                        } else if (methodIdx === 1) { 
+                            player.looks = Math.max(0, player.looks - 10);
+                            player.favor -= 30;
+                            hurtMsg = "你的容貌受损(-10)，受到皇上冷落(圣宠-30)";
+                        } else if (methodIdx === 2) { 
+                            if (player.pregnantTime > 0) {
+                                player.pregnantTime = 0;
+                                player.miscarriageCount++;
+                                player.health -= 10;
+                                hurtMsg = "你腹痛难忍，<span style='color:red;font-weight:bold;'>不幸流产了！</span>(健康-10)";
+                            } else {
+                                player.health -= 20;
+                                hurtMsg = "你误食损身汤药，大病一场(健康-20)";
+                            }
+                        } else if (methodIdx === 3) { 
+                            player.favor -= 100;
+                            hurtMsg = "皇上勃然大怒，怀疑你不贞！(圣宠 -100)";
+                        } else if (methodIdx === 4) { 
+                            player.health -= 60;
+                            hurtMsg = "你在食物中发现剧毒！虽抢救及时，但元气大伤(健康 -60)";
+                        }
+                        showStoryModal("遭人暗算", `<b>${attacker.name}</b> 指使人对你施加了【${schemeName}】。<br>你防备不及，${hurtMsg}。`, "可恶", null);
+                    } else {
+                        log(`【化险为夷】${attacker.name} 想要【${schemeName}】害你，被你识破并挡了回去！`, "log-success");
+                    }
+
+                } else {
+                    let targetNpc = targetObj;
+                    let attackPower = attacker.mind + r(0, 30);
+                    let defensePower = targetNpc.mind + r(0, 30);
+
+                    if (attackPower > defensePower) {
+                        if (methodIdx === 4) { 
+                            log(`【后宫惊变】传闻 ${attacker.name} 毒杀了 ${targetNpc.name}，后者已香消玉殒...`, "log-danger");
+                            npcs = npcs.filter(n => n.id !== targetNpc.id);
+                        } else if (methodIdx === 2) { 
+                            if (targetNpc.pregnantTime > 0) {
+                                targetNpc.pregnantTime = 0;
+                                log(`【后宫争斗】${attacker.name} 设局，导致 ${targetNpc.name} 不幸流产！`, "log-danger");
+                            } else {
+                                targetNpc.health = (targetNpc.health || 100) - 30;
+                                log(`【后宫争斗】${attacker.name} 对 ${targetNpc.name} 下药，致其身体抱恙。`, "log-danger");
+                            }
+                        } else {
+                            let dmg = (methodIdx + 1) * 20;
+                            targetNpc.favor -= dmg;
+                            log(`【后宫争斗】${attacker.name} 对 ${targetNpc.name} 使用【${schemeName}】，致其失宠。`, "log-danger");
+                        }
+                    }
+                }
+            }
+        } 
+
+        finishTurnUpdate();
+    }
+
+    function finishTurnUpdate() {
+        let keptNpcs = [];
+        let exiledNames = [];
+        npcs.forEach(npc => {
+            if (npc.favor < -50) exiledNames.push(npc.name);
+            else keptNpcs.push(npc);
+        });
+        npcs = keptNpcs; 
+        
+        if (exiledNames.length > 0) {
+            log(`【冷宫】${exiledNames.join("、")} 在宫斗中失势，即刻被打入冷宫。`, "log-danger");
+        }
+
+        date.month++; 
+        
+        if (date.month === 6) setTimeout(triggerJuneDraft, 500);
+        if (date.month === 12) setTimeout(triggerBanquet, 500);
+
+        if (date.month > 12) {
+            date.month = 1;
+            date.year++;
+            log(`====== 第 ${date.year} 年 ======`, "log-turn");
+            log(`====== 第 ${date.year} 年 1 月 ======`, "log-turn");
+        } else {
+            log(`<br>====== 第 ${date.year} 年 ${date.month} 月 ======`, "log-turn");
+        }
+
+        checkPromotion(); 
+        updateUI();       
+    }
+
+    function triggerBanquet() {
+        document.getElementById('banquet-art-val').innerText = player.art;
+        
+        let btnArea = document.getElementById('banquet-btn-area');
+        
+        if (player.rankIdx >= 5) { 
+            let performer = npcs.length > 0 ? npcs[Math.floor(Math.random()*npcs.length)] : null;
+            
+            if (performer) {
+                btnArea.innerHTML = `
+                    <button class="btn-banquet-sit" onclick="sabotageBanquet(${performer.id})">暗中使坏<br><span style="font-size:12px">让她出丑</span></button>
+                    <button class="btn-banquet-perform" onclick="handleBanquet('sit')">静静观赏<br><span style="font-size:12px">彰显大度</span></button>
+                `;
+                document.getElementById('banquet-desc').innerHTML = `
+                    <p>身为<b>${RANKS[player.rankIdx]}</b>，你端坐高台。</p>
+                    <p>台下，<b>${performer.name}</b> 正准备献艺争宠。</p>
+                    <p>看着她那妖媚的样子，你是要...</p>
+                `;
+            } else {
+                 btnArea.innerHTML = `<button class="btn-banquet-sit" onclick="handleBanquet('sit')">独酌<br><span style="font-size:12px">宫中无人了</span></button>`;
+            }
+        } else {
+            btnArea.innerHTML = `
+                <button id="btn-perform" class="btn-banquet-perform" onclick="handleBanquet('perform')">登台献艺<br><span style="font-size:12px">才艺高者得盛宠</span></button>
+                <button class="btn-banquet-sit" onclick="handleBanquet('sit')">默默品尝<br><span style="font-size:12px">无事发生</span></button>
+            `;
+            document.getElementById('banquet-desc').innerHTML = `
+                <p>岁末寒冬，宫中举办一年一度的盛大合宫宴。</p>
+                <p>丝竹声声，觥筹交错，正是展露才艺之时。</p>
+                <p style="margin-top:15px; background:#f9f9f9; padding:10px; border-radius:4px;">
+                    当前才艺：<span id="banquet-art-val" style="font-weight:bold; color:var(--main-red)">${player.art}</span>
+                </p>
+            `;
+            
+            let pBtn = document.getElementById('btn-perform');
+            if (player.pregnantTime > 0) {
+                pBtn.disabled = true;
+                pBtn.innerHTML = "身怀六甲<br><span style='font-size:12px'>不宜剧烈运动</span>";
+                pBtn.style.background = "#999";
+            }
+        }
+        
+        openModal('banquet-modal');
+    }
+
+    function sabotageBanquet(npcId) {
+        closeModal('banquet-modal');
+        let target = npcs.find(n => n.id === npcId);
+        if (!target) return;
+
+        let successChance = 50 + (player.mind - target.mind);
+        
+        if (Math.random() * 100 < successChance) {
+            log(`【宫宴暗害】你悄悄弹出一颗珍珠，${target.name} 踩中后摔了个狗吃屎！`, "log-success");
+            target.favor -= 50; 
+            player.mind += 2;
+            showStoryModal("好戏开场", `<b>${target.name}</b> 在御前失仪，皇上大为扫兴，令其退下。<br>看着她狼狈的样子，你抿嘴一笑。<br><span style='color:red'>(对方圣宠 -50)</span>`, "有趣", null);
+        } else {
+            player.favor -= 50;
+            log(`【暗害失败】你试图使坏，却被皇上身边的总管太监看见了！(圣宠 -50)`, "log-danger");
+            showStoryModal("弄巧成拙", "你的小动作被发现了，皇上瞪了你一眼。<br>不仅没害成别人，自己反倒落了下乘。<br><span style='color:red'>(圣宠 -50)</span>", "惶恐", null);
+        }
+        updateUI();
+    }
+
+    function handleBanquet(choice) {
+        closeModal('banquet-modal');
+        if (choice === 'sit') {
+            log("【宫廷宴会】你默默坐在角落品尝美食，无事发生。");
+        } else if (choice === 'perform') {
+            let art = player.art;
+            if (art > 80) {
+                let gain = r(30, 50);
+                player.favor += gain;
+                player.money += 50;
+                log(`【宴会惊艳】你的表演惊艳四座，皇上龙颜大悦！(圣宠+${gain}, 赏银+50)`, "log-event");
+                showStoryModal("艳惊四座", "一曲舞毕，满座寂静。<br>皇上看着你的眼神充满了惊艳，当即赏赐了大量金银，并牵起了你的手...", "谢主隆恩", () => {
+                     log("【宴会侍寝】皇上因你才艺出众，特许今晚侍寝伴驾！", "log-success");
+                     if (player.pregnantTime === 0) tryConceive(true);
+                });
+            } else if (art < 30) {
+                let lose = r(20, 40);
+                player.favor -= lose; 
+                log(`【宴会出丑】你的表演拙劣不堪，引得众人耻笑，皇上黑着脸让你退下！(圣宠-${lose})`, "log-danger");
+            } else {
+                log("【宴会表演】你的表演中规中矩，得到了一些客套的掌声。(无事发生)");
+            }
+        }
+        updateUI(); 
+    }
+
+    function checkPromotion() {
+        if (player.promotionCooldown > 0) return;
+
+        let currentRankName = RANKS[player.rankIdx];
+        let rule = PROMOTION_RULES[currentRankName];
+        if (rule && player.rankIdx < RANKS.length - 1) {
+            if (player.favor >= rule.reqFavor && player.children >= rule.reqChild) {
+                player.rankIdx++;
+                log(`【晋升】圣旨到—— 晋封你为【${RANKS[player.rankIdx]}】！`, "log-event");
+                showStoryModal("晋封之喜", `奉天承运，皇帝诏曰：<br>晋封你为 <b>${RANKS[player.rankIdx]}</b>，钦此！`, "领旨谢恩", null);
+            }
+        }
+    }
+
+    function updateUI() {
+        document.getElementById('p-rank').innerText = RANKS[player.rankIdx];
+        document.getElementById('p-money').innerText = player.money;
+        document.getElementById('p-favor').innerText = player.favor;
+        document.getElementById('p-health').innerText = player.health;
+        document.getElementById('p-looks').innerText = player.looks;
+        document.getElementById('p-mind').innerText = player.mind;
+        document.getElementById('p-luck').innerText = player.luck;
+        document.getElementById('p-art').innerText = player.art;
+        document.getElementById('p-child').innerText = player.children;
+
+        let statusSpan = document.getElementById('p-status');
+        if (player.pregnantTime > 0) {
+            statusSpan.innerText = `怀胎 (${player.pregnantTime}月)`;
+            statusSpan.className = "status-pregnant";
+        } else if (player.isInfertile) {
+            statusSpan.innerText = "不孕";
+            statusSpan.className = "status-infertile";
+        } else {
+            statusSpan.innerText = "正常";
+            statusSpan.className = "";
+        }
+
+        document.getElementById('date-display').innerText = `第${date.year}年 ${date.month}月`;
+        updatePromotionUI();
+    }
+
+    function updatePromotionUI() {
+        let currentRankName = RANKS[player.rankIdx];
+        let nextRankIdx = player.rankIdx + 1;
+        if (nextRankIdx >= RANKS.length) {
+            document.getElementById('promo-next-rank').innerText = "已至后位";
+            document.getElementById('promo-reqs').innerHTML = "母仪天下，统领六宫";
+            return;
+        }
+
+        let nextRankName = RANKS[nextRankIdx];
+        document.getElementById('promo-next-rank').innerText = `下一级：${nextRankName}`;
+        let rule = PROMOTION_RULES[currentRankName];
+        if (!rule) {
+             document.getElementById('promo-reqs').innerHTML = "暂无晋升途径";
+             return;
+        }
+
+        let favorClass = player.favor >= rule.reqFavor ? "req-met" : "req-unmet";
+        let childClass = player.children >= rule.reqChild ? "req-met" : "req-unmet";
+
+        let html = `<div class="req-item"><span>所需圣宠:</span><span class="${favorClass}">${player.favor} / ${rule.reqFavor}</span></div><div class="req-item"><span>所需子嗣:</span><span class="${childClass}">${player.children} / ${rule.reqChild}</span></div>`;
+        
+        if (player.promotionCooldown > 0) {
+            html += `<div class="cooldown-text">晋升冻结: 还需 ${player.promotionCooldown} 个月</div>`;
+        }
+
+        document.getElementById('promo-reqs').innerHTML = html;
+    }
+
+    function setupPlot() {
+        if (player.money < 10) { log("银两不足，连打听消息的钱都不够。", "log-danger"); return; }
+        let content = "";
+        npcs.forEach(npc => {
+            content += `<div class="npc-list-item"><span>${npc.name} [${RANKS[npc.rankIdx]}]</span><button class="btn-danger" onclick="showPlotMethods(${npc.id})" style="font-size:14px; padding:5px 10px;">陷害</button></div>`;
+        });
+        document.getElementById('plot-title').innerText = "选择陷害对象";
+        document.getElementById('plot-list-content').innerHTML = content;
+        openModal('plot-modal');
+    }
+
+    function showPlotMethods(targetId) {
+        let target = npcs.find(n => n.id === targetId);
+        if(!target) return;
+        
+        let html = `<p>你打算如何对付 <b>${target.name}</b>？</p>`;
+        SCHEMES.forEach((scheme, idx) => {
+            let canAfford = player.money >= scheme.cost;
+            let canMind = player.mind >= scheme.mindReq;
+            let disabled = (!canAfford) ? "disabled" : "";
+            let style = (!canAfford) ? "background:#ccc; border-color:#999;" : "background:#8E354A;";
+            let warn = "";
+            if(!canAfford) warn = "(银两不足)";
+            else if(!canMind) warn = "(风险极大)";
+            
+            html += `<button class="scheme-btn" style="${style}" ${disabled} onclick="commitPlot(${targetId}, ${idx})"><div><div style="font-weight:bold; font-size:16px;">${scheme.name} ${warn}</div><div style="font-size:12px; opacity:0.8;">需要心计: ${scheme.mindReq} | 风险: ${scheme.riskDesc}</div></div><div class="scheme-cost">-${scheme.cost}两</div></button>`;
+        });
+        document.getElementById('plot-title').innerText = "选择作案手段";
+        document.getElementById('plot-list-content').innerHTML = html;
+    }
+
+    function commitPlot(targetId, methodIdx) {
+        closeModal('plot-modal'); 
+        let target = npcs.find(n => n.id === targetId);
+        let scheme = SCHEMES[methodIdx];
+        if (!target || !scheme) return; 
+
+        player.money -= scheme.cost; 
+        
+        let mindDiff = player.mind - target.mind;
+        let difficulty = methodIdx * 10; 
+        let chance = 60 + mindDiff - difficulty;
+        if (player.mind < scheme.mindReq) chance -= 30; 
+        
+        log(`你对 ${target.name} 使用了【${scheme.name}】...`);
+
+        if (Math.random() * 100 < chance) {
+            let effectText = "";
+            let logMsg = "";
+
+            if (methodIdx === 0) { 
+                target.favor -= 5;
+                effectText = "对方圣宠降了5点。";
+            } else if (methodIdx === 1) { 
+                target.looks = Math.max(0, target.looks - 20);
+                target.favor -= 20;
+                effectText = "对方容貌受损，圣宠降了20点。";
+            } else if (methodIdx === 2) { 
+                if (target.pregnantTime > 0) {
+                    target.pregnantTime = 0;
+                    target.health -= 50;
+                    target.miscarriageCount++;
+                    effectText = "导致其不幸流产，身体大损。";
+                } else {
+                    if (Math.random() > 0.5) {
+                        target.health -= 50;
+                        effectText = "对方大病一场，健康减半。";
+                    } else {
+                        target.isInfertile = true;
+                        effectText = "药力过猛，致其终身不孕。";
+                    }
+                }
+            } else if (methodIdx === 3) { 
+                target.favor -= 200;
+                effectText = "皇上震怒，对方圣宠暴跌200点！";
+            } else if (methodIdx === 4) { 
+                npcs = npcs.filter(n => n.id !== targetId);
+                effectText = "对方已香消玉殒...";
+            }
+
+            player.mind += (methodIdx + 1); 
+            log(`计谋得逞！${effectText}`, "log-success");
+            showStoryModal("暗害成功", `你的【${scheme.name}】计划实施完美。<br>${target.name} ${effectText}`, "妙哉", null);
+
+        } else {
+            let punishText = "";
+            let demoteLevel = 0;
+
+            if (methodIdx === 0) {
+                player.favor -= 20;
+                punishText = "圣宠 -20";
+            } else if (methodIdx === 1) {
+                player.favor -= 70;
+                punishText = "圣宠 -70";
+            } else if (methodIdx === 2) {
+                player.favor -= 100;
+                demoteLevel = 1;
+                punishText = "圣宠 -100，降位一级";
+            } else if (methodIdx === 3) {
+                player.favor -= 300;
+                demoteLevel = 2;
+                punishText = "圣宠 -300，降位两级";
+            } else if (methodIdx === 4) {
+                player.favor -= 800;
+                demoteLevel = 3;
+                punishText = "圣宠 -800，降位三级";
+            }
+
+            log(`事情败露！你受到惩罚：${punishText}`, "log-danger");
+            
+            if (demoteLevel > 0) {
+                demotePlayer(demoteLevel); 
+            }
+
+            showStoryModal("东窗事发", `你使用的【${scheme.name}】被人抓住了把柄！<br>皇上大怒，对你进行了惩处。<br><span style='color:red'>后果: ${punishText}</span><br><span style='color:red; font-size:14px;'>(晋升通道已冻结6个月)</span>`, "悔恨", null);
+        }
+        endTurn(); 
+    }
+
+    function log(text, className="log-entry") {
+        let div = document.createElement('div');
+        div.innerHTML = text;
+        div.className = className;
+        let box = document.getElementById('log-box');
+        box.appendChild(div);
+        box.scrollTop = box.scrollHeight;
+    }
+
+    function changeStat(key, val) { player[key] = Math.min(100, player[key] + val); }
+    function r(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+    function openModal(id) { document.getElementById(id).style.display = 'flex'; }
+    function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+    
+    function showNpcList() {
+        let content = "";
+        let sorted = [...npcs].sort((a,b) => b.rankIdx - a.rankIdx);
+        sorted.forEach(npc => {
+            let pregInfo = npc.pregnantTime > 0 ? `<span class="status-pregnant">[孕]</span>` : "";
+            content += `<div class="npc-list-item"><span><strong>${npc.name}</strong> - ${RANKS[npc.rankIdx]} ${pregInfo}</span><span style="font-size:12px; color:#666;">圣宠:${npc.favor} | 子嗣:${npc.children}</span></div>`;
+        });
+        document.getElementById('npc-list-content').innerHTML = content;
+        openModal('npc-modal');
+    }
+</script>
+</body>
+</html>
